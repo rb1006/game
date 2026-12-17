@@ -1,0 +1,284 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>SciQuest 3D – Chemistry Lab</title>
+<style>
+:root{--card:rgba(35,28,90,.95);--acc:#ffb703;box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#1b1640;font-family:"Trebuchet MS",system-ui,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;padding:8px 14px;background:var(--card);border-radius:14px;font-size:14px;z-index:5}
+#top{top:calc(env(safe-area-inset-top,0px) + 8px);left:8px}
+#mis{top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;max-width:48vw;border:2px solid var(--acc)}
+#inv{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);left:8px}
+#mute{top:calc(env(safe-area-inset-top,0px) + 80px);right:8px;cursor:pointer;padding:6px 10px}
+#exit{top:calc(env(safe-area-inset-top,0px) + 64px);left:8px;cursor:pointer;background:#e63946}
+#zin{top:calc(env(safe-area-inset-top,0px) + 120px);right:8px;cursor:pointer;padding:6px 10px}
+#zout{top:calc(env(safe-area-inset-top,0px) + 160px);right:8px;cursor:pointer;padding:6px 10px}
+#tch{top:calc(env(safe-area-inset-top,0px) + 200px);right:8px;cursor:pointer;display:none;padding:6px 10px}
+#nav{top:calc(env(safe-area-inset-top,0px) + 112px);left:8px;font-weight:bold;background:#06d6a0;color:#04261d}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .4s;z-index:20}
+#pr{bottom:calc(env(safe-area-inset-bottom,0px) + 70px);left:50%;transform:translateX(-50%);background:var(--acc);color:#2b2300;font-weight:bold;display:none;cursor:pointer}
+#toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 120px);left:50%;transform:translateX(-50%);background:#06d6a0;color:#04261d;padding:8px 16px;border-radius:14px;font-weight:bold;opacity:0;transition:opacity .4s;z-index:9;pointer-events:none;text-align:center;max-width:80vw}
+#panel,#start{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,92vw);max-height:86vh;overflow:auto;background:var(--card);border:3px solid var(--acc);border-radius:20px;padding:18px 22px;z-index:10;display:none;box-sizing:border-box;line-height:1.45}
+#start{display:block;text-align:center}
+#panel{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);transform:translateX(-50%);max-height:52vh}
+h1,h2{margin:.2em 0 .4em;color:var(--acc)}
+.b{display:block;width:100%;margin:7px 0;padding:11px;border:0;border-radius:12px;background:var(--acc);color:#2b2300;font-weight:bold;font-size:16px;cursor:pointer}
+.b:hover,.b.on{background:#06d6a0}
+input{padding:9px;border-radius:10px;border:0;font-size:16px;width:70%;text-align:center}
+.b.r{display:inline-block;width:31%;margin:3px 1%;padding:10px 2px;font-size:14px}
+.sw{height:34px;border-radius:10px;margin:8px 0;border:2px solid #fff}
+#dp{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:none;grid-template-columns:repeat(3,52px);gap:4px;z-index:6}
+#dp button{height:52px;border-radius:12px;border:0;background:rgba(255,255,255,.35);font-size:20px;touch-action:none}
+#jb{position:fixed;right:178px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:60px;height:60px;border-radius:50%;border:0;background:rgba(255,255,255,.4);font-size:24px;display:none;z-index:6;touch-action:none}
+@media (pointer:coarse){#dp{display:grid}#jb{display:block}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="hud" id="top"></div><div class="hud" id="mis"></div><div class="hud" id="mute">🔊</div><div class="hud" id="inv"></div>
+<div class="hud" id="exit">🧭 Travel</div><div class="hud" id="tch">👩‍🏫 Teacher</div><div class="hud" id="zin">🔍＋</div><div class="hud" id="zout">🔍－</div><div class="hud" id="nav"></div><div id="fade"></div><div class="hud" id="pr"></div><div id="toast"></div><div id="panel"></div>
+<div id="dp"><span></span><button data-k="w">▲</button><span></span><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div>
+<button id="jb">⤒</button><div id="start"><h1>🧪 SciQuest 3D</h1><p>World 1: <b>The Chemistry Lab</b></p>
+<button class="b" id="cont" style="display:none"></button><input id="nm" placeholder="First name or nickname" maxlength="12"><p>Choose your level:</p>
+<button class="b on" id="ap">🎒 Primary (ages 5–11)</button><button class="b" id="as">🔬 Secondary (ages 11–16)</button>
+<p>You start at the <b>SciQuest Academy</b>: walk into a door to enter a lab!</p><p style="font-size:12px;opacity:.8">Progress is saved on this device. If you’re signed in, your nickname and progress are also shared with your teacher.</p><button class="b" id="go" style="margin-top:14px">▶ Start adventure</button>
+<p style="font-size:13px;opacity:.85">Move: WASD / arrows (Shift = run) · Zoom: scroll, pinch or 🔍 (or on-screen pad) · Interact: E / tap the yellow prompt · Jump: Space (⤒ on phone)</p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),keys={};
+let age='primary',nm='Explorer',score=0,stage=0,inv=[],bd=[],done={},tried={},streak=0,busy=false,muted=false,go=false,AC,mi=0;
+const T=(p,s)=>age=='primary'?p:s;
+/* ---------- audio ---------- */
+function beep(f,d=.15,t='sine',v=.08){if(!AC||muted)return;const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
+const good=()=>[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.2),i*90)),bad=()=>beep(180,.3,'sawtooth');
+setInterval(()=>{if(AC&&!muted)beep([262,330,392,330,294,349,440,349][mi++%8],.45,'triangle',.03)},500);
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊'};
+/* ---------- UI helpers ---------- */
+function P(h,b=[]){const p=$('panel');p.innerHTML=h;b.forEach(([t,f])=>{const e=document.createElement('button');e.className='b';e.textContent=t;e.onclick=()=>{beep(660,.08);f()};p.appendChild(e)});p.style.display='block'}
+const closeP=()=>{$('panel').style.display='none'},isOpen=()=>$('panel').style.display=='block';
+function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(t.h);t.h=setTimeout(()=>t.style.opacity=0,3500)}
+function addS(n){score+=n;hud()}
+function badge(n){if(!bd.includes(n)){bd.push(n);good();toast('🏅 Badge unlocked: '+n);hud()}}
+function hud(){save();const c=Object.keys(done).length;
+ $('top').innerHTML='⭐ '+score+' pts &nbsp;·&nbsp; '+nm+'<br>'+(bd.map(b=>'🏅'+b).join(' ')||'No badges yet');
+ if(cw=='hub'){$('mis').innerHTML='🎯 <b>Open world</b><br>Walk into a lab building to start a practical. 🧭 Travel lists the labs in this world';return}$('mis').innerHTML='🎯 <b>'+CF[cw].title+'</b><br>'+[ 'Talk to Dr. Beaker (the ❗ scientist)','Collect your kit from the shelf ('+inv.length+'/4)',c>=3?'Take the knowledge check at the bench':'Test samples at the bench ('+c+'/3 solved)','Mission complete! Keep experimenting 🎉'][stage];
+ $('inv').innerHTML='🎒 '+(inv.join(' ')||'Empty')}
+/* ---------- scene ---------- */
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;
+const S=new THREE.Scene();S.background=new THREE.Color(0x8fd3ff);S.fog=new THREE.Fog(0x8fd3ff,60,200);
+const C=new THREE.PerspectiveCamera(50,1,.1,400);
+function rs(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+S.add(new THREE.HemisphereLight(0xffffff,0x9977bb,.85));
+const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(8,14,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16});S.add(sun);S.add(sun.target);
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c},o));
+function box(w,h,d,c,x,y,z,p=S){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+function ball(r,c,x,y,z,p=S,o){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),M(c,o));m.position.set(x,y,z);m.castShadow=true;p.add(m);return m}
+function cyl(r1,r2,h,c,x,y,z,p=S,o){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,20),M(c,o));m.position.set(x,y,z);m.castShadow=true;p.add(m);return m}
+// floor + walls
+const cv=document.createElement('canvas');cv.width=cv.height=2;const q=cv.getContext('2d');q.fillStyle='#ffd6e8';q.fillRect(0,0,2,2);q.fillStyle='#c9f0ff';q.fillRect(0,0,1,1);q.fillRect(1,1,1,1);
+const tex=new THREE.CanvasTexture(cv);tex.magFilter=THREE.NearestFilter;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(12,9);
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(24,18),new THREE.MeshStandardMaterial({map:tex}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;S.add(fl);
+box(24,7,.4,0x6c5ce7,0,3.5,-9);box(.4,7,18,0x7f6df0,-12,3.5,0);box(.4,7,18,0x7f6df0,12,3.5,0);
+[-7,0,7].forEach((x,i)=>{box(3,2.2,.2,0xfff3a0,x,4.2,-8.75,S).material.emissive=new THREE.Color(0xffe066).multiplyScalar(.5)});
+box(8,1,.2,0xff7aa2,0,6,-8.8);
+// bench + beaker
+box(7.4,1,2.4,0xffe08a,0,.5,-4);box(7.6,.15,2.6,0xb5651d,0,1.02,-4);
+[[-2.6,0xff5d8f],[2.4,0x4cc9f0],[3.1,0xb5e48c]].forEach(([x,c])=>{const g=new THREE.Group();g.position.set(x,1.1,-4.3);S.add(g);ball(.3,c,0,.3,0,g,{transparent:true,opacity:.8});cyl(.09,.09,.4,0xdddddd,0,.65,0,g)});
+const bk=new THREE.Group();bk.position.set(0,1.1,-3.9);S.add(bk);
+const gl=new THREE.CylinderGeometry(.55,.5,1.1,24,1,true);gl.translate(0,.55,0);bk.add(new THREE.Mesh(gl,M(0xffffff,{transparent:true,opacity:.28,side:2})));
+const lg=new THREE.CylinderGeometry(.48,.44,.8,24);lg.translate(0,.4,0);const liq=new THREE.Mesh(lg,M(0xcfe8ff,{transparent:true,opacity:.85}));liq.scale.y=.001;bk.add(liq);
+Object.assign(liq,{fill:0,ft:0,col:new THREE.Color(0xcfe8ff),ct:new THREE.Color(0xcfe8ff)});
+const drop=ball(.1,0x2ecc71,0,3,-3.9);drop.visible=false;drop.on=false;
+// shelf with equipment
+box(.4,3.4,14,0xff9f1c,-11.5,1.7,0);[1.5,2.8].forEach(y=>box(1.6,.15,14,0xe07f00,-10.9,y,0));
+function mkGoggles(){const g=new THREE.Group();[-.18,.18].forEach(x=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.15,.05,8,16),M(0x222222));t.position.x=x;g.add(t)});box(.4,.04,.04,0x222222,0,0,0,g);return g}
+function glass(c){const g=new THREE.Group();const m=cyl(.2,.17,.4,0xffffff,0,.2,0,g,{transparent:true,opacity:.35});if(c)cyl(.16,.14,.2,c,0,.12,0,g);return g}
+const IT=[
+ ['Safety goggles','🥽',()=>{const g=mkGoggles();g.scale.setScalar(1.6);g.position.y=.4;return g},'Goggles protect your eyes from splashes. Always wear them in a lab!','Eye protection is essential: splashes of acids or alkalis can cause serious, permanent eye damage.'],
+ ['Beaker','🥛',()=>glass(0x8ecae6),'A beaker holds liquids. The marks on the side show how much is inside.','A beaker holds and mixes liquids. Its graduations only give approximate volumes.'],
+ ['Dropper','💧',()=>{const g=new THREE.Group();cyl(.05,.05,.6,0xeeeeee,0,.3,0,g);ball(.12,0xe63946,0,.65,0,g);return g},'A dropper adds tiny amounts of liquid, one drop at a time.','A dropper gives small, controlled volumes, so you don’t add so much indicator that you mask the colour change.'],
+ ['Universal indicator','🧴',()=>{const g=new THREE.Group();cyl(.2,.2,.45,0x2dc653,0,.22,0,g);cyl(.08,.08,.15,0x222222,0,.5,0,g);return g},'Universal indicator is a special liquid that changes colour to show if something is an acid or an alkali!','Universal indicator is a mixture of dyes that change colour across the pH scale: red (acid) → green (neutral) → purple (alkali).']];
+const I=[];
+IT.forEach((d,k)=>{const m=d[2]();m.position.set(-10.9,2.9,-5+k*3);S.add(m);const o={x:-10.9,z:-5+k*3,r:2.3,label:'Pick up '+d[0],mesh:m,fn(){
+ if(stage<1)return toast('Talk to Dr. Beaker first! ❗');
+ o.dead=1;m.visible=false;inv.push(d[1]);addS(10);good();
+ P('<h2>'+d[1]+' '+d[0]+'</h2><p>'+T(d[3],d[4])+'</p>',[['Got it!',closeP]]);
+ if(k==0){pg.visible=true;badge('Safety First')}
+ if(inv.length==4){stage=2;badge('Careful Collector');toast('Kit complete! Go to the lab bench 🧪')}hud()}};I.push(o)});
+// characters
+function limb(par,x,y,w,h,d,c){const g=new THREE.Group();g.position.set(x,y,0);box(w,h,d,c,0,-h/2,0,g);par.add(g);return g}
+function person(body,hair){const g=new THREE.Group();box(.7,.9,.45,body,0,1.2,0,g);const hd=ball(.38,0xffcc99,0,2,0,g);
+ ball(.06,0x222222,-.13,2.05,.33,g);ball(.06,0x222222,.13,2.05,.33,g);ball(.4,hair,0,2.2,-.08,g);
+ g.L=limb(g,-.18,.8,.28,.8,.3,0x3a3a6a);g.R=limb(g,.18,.8,.28,.8,.3,0x3a3a6a);g.AL=limb(g,-.5,1.6,.2,.7,.2,body);g.AR=limb(g,.5,1.6,.2,.7,.2,body);g.hd=hd;S.add(g);return g}
+const pl=person(0x00b4d8,0x5b3a29);pl.position.set(0,0,4);
+const pg=mkGoggles();pg.position.set(0,.08,.36);pg.visible=false;pl.hd.add(pg);
+const npc=person(0xffffff,0xdddddd);npc.position.set(6,0,3);npc.rotation.y=-.6;
+const ex=new THREE.Group();box(.18,.6,.18,0xffd60a,0,.45,0,ex);ball(.12,0xffd60a,0,0,0,ex);ex.position.set(6,3.6,3);S.add(ex);
+const mol=new THREE.Group();[[0,0,0,.5,0xff595e],[.9,.5,0,.3,0xffffff],[-.9,.5,0,.3,0xffffff],[0,-.8,.5,.35,0x4cc9f0]].forEach(a=>ball(a[3],a[4],a[0],a[1],a[2],mol));mol.position.set(8.5,4,-7.5);S.add(mol);
+// interactions
+I.forEach(o=>o.w='chemA');I.push({w:'chemA',x:6,z:3,r:2.5,label:'Talk to Dr. Beaker',fn:talk});
+I.push({w:'chemA',x:0,z:-2.1,r:2.4,label:'Use the lab bench 🧪',fn(){if(stage<2)return toast('Collect all 4 pieces of kit first!');if(stage==2&&Object.keys(done).length>=3)return pickSub(1);pickSub()}});
+/* ---------- story ---------- */
+function talk(){
+ if(stage==0)P('<h2>👩‍🔬 Dr. Beaker</h2><p>'+T('Hello '+nm+'! Some bottles in my lab have lost their labels. Can you find out which are acids and which are alkalis? Fetch your kit from the shelf first!','Welcome, '+nm+'. Several unlabelled samples need classifying by pH. Collect your equipment from the shelf, then use universal indicator to identify each one. Predict first, then check. Mistakes are part of the science!')+'</p>',[['Accept mission 🎯',()=>{stage=1;acc=1;closeP();hud();good()}]]);
+ else if(stage<3)P('<h2>👩‍🔬 Dr. Beaker</h2><p>'+T('Remember: guess first, then test with the indicator. Wrong guesses help us learn!','Tip: form a hypothesis from what you know about acids and alkalis before you test it.')+'</p>',[['OK',closeP]]);
+ else P('<h2>👩‍🔬 Dr. Beaker</h2><p>Brilliant work, '+nm+'! The new experiment <b>Neutralisation</b> will unlock in the next update. Feel free to repeat tests as often as you like.</p>',[['Thanks!',closeP]]);}
+const SUB0=[['Lemon juice',2,'acid','#e53935','Lemon juice contains citric acid, which is why it tastes sour.'],['Vinegar',3,'acid','#ef6c00','Vinegar contains ethanoic acid.'],['Pure water',7,'neutral','#43a047','Water has the same amount of H⁺ and OH⁻ ions.'],['Baking soda solution',9,'alkali','#1e88e5','Sodium hydrogencarbonate makes a weak alkali.'],['Soap solution',10,'alkali','#8e24aa','Soaps are alkaline, which is why they feel slippery.']];
+const EX0={acid:['Acids turn the indicator red or orange.','Acids release H⁺ ions, so the pH is below 7. Universal indicator turns red/orange.'],neutral:['Neutral things turn the indicator green.','A neutral solution has pH 7, with equal numbers of H⁺ and OH⁻ ions. The indicator is green.'],alkali:['Alkalis turn the indicator blue or purple.','Alkalis release OH⁻ ions, so the pH is above 7. The indicator turns blue, then purple as pH rises.']};
+function pickSub(chk){
+ rst(0);
+ const b=SUB.map(s=>[(done[s[0]]?'✓ ':'')+s[0],()=>predict(s)]);
+ if(chk)b.unshift(['🧠 Take the knowledge check',()=>quiz()]);
+ P('<h2>'+CF[cw].name+'</h2><p style="font-size:12px;opacity:.85">📚 '+(CF[cw].cur||'')+'</p><p><b>'+T('What shall we test?','Select a sample')+'</b><br>'+T('A ✓ means you solved it. Solve 3 to unlock the check!','✓ = correctly identified. Solve 3 samples to unlock the knowledge check.')+'</p>',b.concat([['Close',closeP],['🧭 Travel',()=>goHub()]]))}
+function predict(s){rst(1);setLab(s[0]);
+ P('<h2>'+s[0]+'</h2><p>'+T('Our sample is <b>'+s[0]+'</b>. Look at the label above the beaker!','Sample: <b>'+s[0]+'</b> (see the label above the apparatus).')+'</p><p><b>'+CF[cw].ask(s)[age=='primary'?0:1]+'</b></p>',CF[cw].cats.map(c=>[c[1],()=>test(s,c[0])]).concat([['← Choose another',pickSub]]))}
+function test(s,g){P('<h2>'+s[0]+'</h2><p>You predicted: <b>'+g+'</b>. '+CF[cw].act[0]+'</p>',[[CF[cw].act[1],()=>{closeP();busy=true;CF[cw].react(s);setTimeout(()=>result(s,g),2600)}]])}
+function result(s,g){busy=false;const ok=g==s[2],c=Object.keys(done).length;
+ if(ok){if(!done[s[0]]){done[s[0]]=1;addS(20);streak++;if(streak>=3)badge('Sharp Predictor')}good()}else{streak=0;if(!tried[s[0]]){tried[s[0]]=1;addS(5)}bad()}
+ const n=Object.keys(done).length;if(n>=3&&c<3)toast('Knowledge check unlocked! 🧠');hud();
+ const b=[['Test another sample',pickSub]];if(!ok)b.unshift(['Try this sample again',()=>predict(s)]);if(n>=3&&stage<3)b.push(['🧠 Knowledge check',()=>quiz()]);
+ P('<h2>'+(ok?'✅ Correct!'+(done[s[0]]&&c<n?' +20':''):'🤔 Not quite – good try! +5')+'</h2><div class="sw" style="background:'+s[3]+'"></div><p><b>'+s[0]+'</b> '+CF[cw].det(s)+' is classed as <b>'+s[2]+'</b>. '+(ok?'':'You guessed '+g+'. ')+T(EX[s[2]][0],EX[s[2]][1])+' '+(age=='primary'?'':s[4])+'</p>',b)}
+const Q0=[['Which tool adds liquid one drop at a time?','Why do we add universal indicator with a dropper?',['Dropper','Beaker','Goggles'],['To add a small, controlled amount so the colour change is clear','To heat the solution','To filter the solution'],'A dropper gives small, controlled amounts of liquid.'],
+['What colour does the indicator turn in an acid?','A sample has pH 9. What colour is universal indicator?',['Red or orange','Blue or purple','Green'],['Blue','Red','Green'],'Acids give red/orange; pH 9 is a weak alkali, so blue.'],
+['Soap is an alkali. What colour will the indicator show?','Which ion is in excess in an alkaline solution?',['Blue or purple','Red','Yellow'],['OH⁻ ions','H⁺ ions','Cl⁻ ions'],'Alkalis make the indicator blue/purple because they contain extra OH⁻ ions.']];
+function quiz(i=0,c=0){if(i>=3)return fin(c);const q=Q[i],o=T(q[2],q[3]).map((t,k)=>[t,k]).sort(()=>Math.random()-.5);
+ P('<h2>🧠 Knowledge check '+(i+1)+'/3</h2><p>'+T(q[0],q[1])+'</p>',o.map(([t,k])=>[t,()=>{const ok=k==0;if(ok){addS(15);good()}else bad();
+ P('<h2>'+(ok?'✅ Right! +15':'❌ Not this time')+'</h2><p>'+q[4]+'</p>',[[i<2?'Next question':'Finish',()=>quiz(i+1,c+ok)]])}]))}
+function fin(c){stage=3;addS(30);hud();if(c>=2)badge(CF[cw].badge);badge(CF[cw].short+' Task '+((ZS[cz]||[0,0])[1]+1));
+ P('<h2>🎉 Mission complete!</h2><p>You got <b>'+c+'/3</b> right and scored <b>'+score+'</b> points.</p><p>🧭 Use Travel to visit another lab, or explore the world!</p><p>You can keep repeating tests at the bench to improve your understanding.</p>',[['🧭 Travel',()=>goHub()],['Keep exploring',closeP]])}
+/* ---------- worlds ---------- */
+let cw='hub';
+const chemG=new THREE.Group();S.children.filter(o=>!o.isLight&&o!==pl&&o!==sun.target).forEach(o=>chemG.add(o));S.add(chemG);const bf=I[I.length-1].fn,GR={},WS={},VS={};
+function room(c1,c2,wc){const g=new THREE.Group(),k=document.createElement('canvas');k.width=k.height=2;const x=k.getContext('2d');x.fillStyle=c1;x.fillRect(0,0,2,2);x.fillStyle=c2;x.fillRect(0,0,1,1);x.fillRect(1,1,1,1);const t=new THREE.CanvasTexture(k);t.magFilter=THREE.NearestFilter;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(12,9);const f=new THREE.Mesh(new THREE.PlaneGeometry(24,18),new THREE.MeshStandardMaterial({map:t}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;g.add(f);box(24,7,.4,wc,0,3.5,-9,g);box(.4,7,18,wc,-12,3.5,0,g);box(.4,7,18,wc,12,3.5,0,g);S.add(g);return g}
+function sign(g,t,x,y,z,w,c){const k=document.createElement('canvas');k.width=256;k.height=64;const q=k.getContext('2d');q.fillStyle=c;q.fillRect(0,0,256,64);q.fillStyle='#fff';q.font='bold 30px sans-serif';q.textAlign='center';q.fillText(t,128,44);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(k)}));m.position.set(x,y,z);g.add(m)}
+const tree=(g,x,z)=>{box(.6,2,.6,0x8b5a2b,x,1,z,g);box(2,1.6,2,0x2d8f3a,x,2.8,z,g)};
+const bench=g=>{box(7.4,1,2.4,0xffe08a,0,.5,-4,g);box(7.6,.15,2.6,0xb5651d,0,1.02,-4,g)};
+// BIO
+GR.bio=room('#c8f7c5','#b5ecb0',0x2a9d8f);bench(GR.bio);
+ball(.3,0xa9743b,-2.6,1.4,-4.3,GR.bio);box(.6,.4,.4,0xe0a96d,-1.6,1.3,-4.3,GR.bio);box(.5,.35,.5,0xffd23f,2,1.3,-4.3,GR.bio);ball(.28,0xe63946,2.9,1.4,-4.3,GR.bio);cyl(.3,.2,.25,0xffffff,3.7,1.2,-4.3,GR.bio);
+ball(1.8,0x80ed99,-8,3,-6,GR.bio,{transparent:true,opacity:.5});ball(.6,0x9d4edd,-8,3,-6,GR.bio);[[8,-5],[9,3],[-9,4]].forEach(a=>tree(GR.bio,...a));
+// PHYSICS
+GR.phy=room('#2b2d5e','#35387a',0xe76f51);bench(GR.phy);
+const bulbM=ball(.5,0x444444,0,2.4,-4,GR.phy,{emissive:0x000000});cyl(.25,.25,.5,0x999999,0,1.65,-4,GR.phy);box(1,.6,.6,0x222222,-2.6,1.4,-4.3,GR.phy);box(.2,.1,.2,0xe63946,-2.9,1.75,-4.3,GR.phy);
+box(.1,.1,.8,0xe07a1f,1.8,1.15,-4.3,GR.phy);box(.1,.1,.6,0x888888,2.4,1.15,-4.3,GR.phy);box(.5,.1,.2,0x222222,3,1.15,-4.3,GR.phy);box(.6,.1,.25,0x4cc9f0,3.7,1.15,-4.3,GR.phy);
+cyl(.5,.8,.6,0x444466,8,.3,-6,GR.phy);ball(1.2,0xb388ff,8,2,-6,GR.phy,{emissive:0x6a3dd9});
+['chemB','chemC','chemD','bioA','bioB','phyA','phyB'].forEach(w=>{I.push({w,x:0,z:-2.1,r:2.4,label:'Use the lab bench 🧪',fn:bf})});
+
+const lbC=document.createElement('canvas');lbC.width=384;lbC.height=64;const lbX=lbC.getContext('2d'),lbT=new THREE.CanvasTexture(lbC),lab=new THREE.Mesh(new THREE.PlaneGeometry(3.6,.6),new THREE.MeshBasicMaterial({map:lbT,transparent:true}));lab.position.set(0,3.4,-3.9);lab.visible=false;S.add(lab);
+function setLab(t){lab.visible=!!t;if(!t)return;lbX.clearRect(0,0,384,64);lbX.fillStyle='rgba(35,28,90,.95)';lbX.fillRect(0,0,384,64);lbX.strokeStyle='#ffb703';lbX.lineWidth=5;lbX.strokeRect(3,3,378,58);lbX.fillStyle='#fff';lbX.font='bold 26px sans-serif';lbX.textAlign='center';lbX.fillText('🧪 '+t,192,42);lbT.needsUpdate=true}
+const dg=(s,c)=>{drop.nob=0;drop.fl=0;drop.scale.setScalar(1);drop.material.color.set(c);drop.position.set(0,3.2,-3.9);drop.visible=drop.on=true;drop.tgt=s[3]};
+const CF={
+chem:{cur:'KS3 · Acids, alkalis, the pH scale & indicators',ask:s=>['Is '+s[0]+' an acid, neutral or an alkali?','Predict the pH category of '+s[0]+'.'],name:'🧪 Acid or Alkali Detective',title:'Mission 1: Acid or Alkali Detective',badge:'Acid Detective',short:'Chem',cats:[['acid','🍋 Acid'],['neutral','💧 Neutral'],['alkali','🧼 Alkali']],act:['Now use the dropper to add universal indicator!','💧 Add indicator'],base:0xcfe8ff,det:s=>'(pH '+s[1]+')',react:s=>dg(s,0x2ecc71),sub:SUB0,ex:EX0,q:Q0},
+bio:{ask:s=>['Does '+s[0]+' have starch in it?','Predict: will iodine turn blue-black with '+s[0]+'?'],name:'🥔 Starch Detective',title:'Bio Mission 1: Food Test Detective',badge:'Starch Detective',short:'Bio',cats:[['starch present','🥔 Starch present'],['no starch','🚫 No starch']],act:['Now add a few drops of iodine solution!','🟤 Add iodine'],base:0xf3e3b5,det:()=>'',react:s=>dg(s,0xb8741a),
+ intro:['Welcome to the Biology Lab! Food contains different nutrients. Test foods with iodine to find out which ones have starch. Predict first!','Food tests: iodine solution turns blue-black when starch is present. Predict which foods contain starch, then test your hypothesis.'],
+ sub:[['Potato','','starch present','#1b1b4b','Potatoes store energy as starch.'],['Bread','','starch present','#1b1b4b','Bread is made from flour, which is rich in starch.'],['Rice','','starch present','#1b1b4b','Rice grains are mostly starch.'],['Cheese','','no starch','#c77d1a','Cheese is mostly fat and protein.'],['Apple','','no starch','#c77d1a','Apples store sugar rather than starch.']],
+ ex:{'starch present':['Iodine turns blue-black when there is starch.','Starch reacts with iodine to form a blue-black complex: a positive test for starch.'],'no starch':['No starch, so the iodine stays orange-brown.','With no starch there is no complex, so the iodine stays orange-brown: a negative result.']},
+ q:[['What colour does iodine turn when starch is present?','What does a blue-black colour with iodine show?',['Blue-black','Yellow','Clear'],['Starch is present','Protein is present','Fat is present'],'Iodine solution turns blue-black when it meets starch.'],['Which of these foods has starch?','What colour is iodine if there is NO starch?',['Potato','Cheese','Apple'],['Orange-brown','Blue-black','Green'],'Potato contains starch; with no starch the iodine stays orange-brown.'],['Why do living things need food?','Why is starch called an energy store?',['To get energy','To get taller','To stay dry'],['It can be broken down to release energy','It is a vitamin','It builds bones'],'Food, including starch, stores energy that organisms release by respiration.']]},
+phy:{bulb:1,ask:s=>['Will the bulb light when we use '+s[0]+'?','Predict: is '+s[0]+' a conductor or an insulator?'],name:'💡 Conductor or Insulator',title:'Physics Mission 1: Conductor or Insulator?',badge:'Circuit Champion',short:'Physics',cats:[['conductor','⚡ Conductor'],['insulator','🛑 Insulator']],act:['Now connect it into the circuit!','🔌 Connect to circuit'],base:0xcfe8ff,det:()=>'',
+ react(s){setTimeout(()=>{if(s[2]=='conductor'){bulbM.material.emissive.set(0xffdd55);bulbM.material.color.set(0xffee88);beep(988,.2)}else beep(150,.3,'square')},900)},
+ intro:['Welcome to the Physics Lab! Which materials let electricity flow? Connect each one into the circuit and see if the bulb lights up!','Electrical conductivity: connect each material into a series circuit. If the bulb lights, current flows and the material is a conductor.'],
+ sub:[['Copper wire','','conductor','#ffe066','Copper is a metal with many free electrons.'],['Iron nail','','conductor','#ffe066','Iron is a metal, so it conducts.'],['Pencil lead','','conductor','#ffe066','Graphite is a non-metal that still conducts.'],['Rubber band','','insulator','#555555','Rubber has no free charges, so it insulates.'],['Plastic ruler','','insulator','#555555','Plastic coats wires because it insulates.']],
+ ex:{conductor:['Electricity can flow through it, so the bulb lights up!','Conductors contain free-moving charges (electrons in metals) so the circuit is complete and the bulb lights.'],insulator:['Electricity can’t flow through it, so the bulb stays off.','Insulators have no free charge carriers, so no current flows and the circuit stays incomplete.']},
+ q:[['What do we call materials that let electricity flow?','Which particles carry current in a metal?',['Conductors','Insulators','Sponges'],['Free electrons','Protons','Neutrons'],'Conductors have free charged particles that carry current.'],['What happens to the bulb when we test rubber?','Why is plastic used to coat electric wires?',['It stays off','It gets brighter','It explodes'],['It is an insulator, so it stops shocks','It is a good conductor','It is shiny'],'Rubber and plastic are insulators: they block current and keep us safe.'],['Which of these is a conductor?','Why does a bulb need a complete circuit?',['Copper wire','Plastic ruler','Rubber band'],['Current only flows round a closed loop','Bulbs need heat','Batteries make light directly'],'Current flows only round a complete loop of conductors.']]}};
+let SUB=SUB0,EX=EX0,Q=Q0;
+for(const w in CF)CF[w].tasks=[Object.assign({},CF[w])];
+CF.chem.tasks.push({cur:'KS3 · Chemical reactions: signs of a reaction (a gas is made)',ask:s=>['What will happen when we add vinegar to '+s[0]+'?','Predict: will '+s[0]+' react with vinegar (ethanoic acid)?'],name:'🫧 Fizz Detective',title:'Chem Mission 2: Does it fizz with vinegar?',badge:'Fizz Master',cats:[['fizzes','🫧 Fizzes'],['no reaction','😴 No reaction']],act:['Now add vinegar from the dropper!','💧 Add vinegar'],base:0xf3efe0,det:()=>'',react(s){dg(s,0xffe066);drop.nob=s[2]!='fizzes'},
+sub:[['Baking soda','','fizzes','#f3efe0','Baking soda is a carbonate, so it reacts with acid.'],['Chalk','','fizzes','#f3efe0','Chalk is calcium carbonate.'],['Salt','','no reaction','#f3efe0','Salt does not react with vinegar.'],['Sand','','no reaction','#f3efe0','Sand is unreactive towards a weak acid.'],['Sugar','','no reaction','#f3efe0','Sugar dissolves but does not react.']],
+ex:{fizzes:['Bubbles mean a gas was made: a chemical reaction!','Carbonates react with acid to make carbon dioxide gas, seen as fizzing: acid + carbonate → salt + water + CO₂.'],'no reaction':['No bubbles, so no new gas was made.','No gas is produced, so there is no sign of a reaction with this weak acid.']},
+q:[['What do bubbles tell us?','Which gas is made when a carbonate reacts with an acid?',['A gas was made','It got colder','It disappeared'],['Carbon dioxide','Oxygen','Hydrogen'],'Acid + carbonate makes carbon dioxide gas, which we see as bubbles.'],['Which one fizzed with vinegar?','Which word equation is correct?',['Baking soda','Salt','Sand'],['Acid + carbonate → salt + water + carbon dioxide','Acid + sand → water','Salt + sugar → acid'],'Baking soda is a carbonate, so it fizzes with an acid.'],['Is vinegar an acid or an alkali?','Why does fizzing show a chemical reaction?',['An acid','An alkali','Neither'],['A new substance (a gas) is formed','The substance only changed shape','It only melted'],'A new substance forming, like a gas, shows a chemical change.']]});
+CF.chem.tasks.push({cur:'KS2 Y5 / KS3 · Solutions: dissolving & solubility',ask:s=>['Will '+s[0]+' dissolve in water?','Predict: is '+s[0]+' soluble in water?'],name:'🧂 Solubility Detective',title:'Chem Mission 3: Does it dissolve?',badge:'Solution Solver',cats:[['dissolves','🧂 Dissolves'],['does not dissolve','🪨 Does not dissolve']],act:['Now stir it into the water!','🥄 Add to water'],base:0x9fd3ff,det:()=>'',
+react(s){dg(s,parseInt(s[3].slice(1),16));drop.scale.setScalar(2);drop.tgt=0x9fd3ff;drop.nob=1;if(s[2]!='dissolves')drop.fl='sink'},
+sub:[['Sugar','','dissolves','#f5f5f5','Sugar is soluble in water.'],['Salt','','dissolves','#ffffff','Salt dissolves to make salt solution.'],['Sand','','does not dissolve','#d9b36b','Sand is insoluble.'],['Chalk powder','','does not dissolve','#f0f0f0','Chalk is insoluble in water.'],['Coffee granules','','dissolves','#5a3a22','Instant coffee is soluble.']],
+ex:{dissolves:['It dissolves: it mixes into the water and seems to disappear.','The solute particles spread out between the water molecules to form a solution: the substance is soluble.'],'does not dissolve':['It doesn’t dissolve: it stays as bits at the bottom.','Insoluble particles stay separate, so the mixture is not a solution.']},
+q:[['What is it called when a solid mixes into water and seems to disappear?','What do we call a substance that dissolves in a solvent?',['Dissolving','Melting','Freezing'],['Soluble','Insoluble','Volatile'],'Dissolving means a solid mixes into a liquid to make a solution.'],['Which one did NOT dissolve in water?','In salt water, what is the solvent?',['Sand','Sugar','Salt'],['Water','Salt','Air'],'Sand is insoluble; in a solution the liquid is the solvent and the dissolved solid is the solute.'],['How can we get salt back from salty water?','How can a dissolved solid be recovered from a solution?',['Let the water evaporate','Pour it away','Freeze it'],['Evaporate the solvent','Filter it','Use a magnet'],'Evaporating the water leaves the dissolved solid behind.']]});
+CF.chem.tasks.push({cur:'KS2 Y5 / KS3 · Separating mixtures: filtering, evaporating, magnets',ask:s=>['Which method would separate '+s[0]+'?','Choose the best separation method for: '+s[0]+'.'],name:'🧲 Mixtures Detective',title:'Chem Mission 4: Separate the mixture',badge:'Mixture Master',cats:[['filtering','🧻 Filter it'],['evaporating','☀️ Evaporate it'],['magnet','🧲 Use a magnet']],act:['Now mix it in and look closely!','🥄 Mix it'],base:0x9fd3ff,det:()=>'',
+react(s){dg(s,s[2]=='magnet'?0x555555:parseInt(s[3].slice(1),16));drop.scale.setScalar(2);drop.nob=1;if(s[2]=='magnet'){drop.fl='sink';drop.tgt=0x9fd3ff}},
+sub:[['Sand and water','','filtering','#b08d57','Sand is insoluble, so it can be filtered out.'],['Salt and water','','evaporating','#cfe8ff','Salt dissolves, so evaporate the water to get it back.'],['Iron filings and sand','','magnet','#9fd3ff','Iron is magnetic; sand is not.'],['Mud and water','','filtering','#7b5a3a','Mud is insoluble solid bits.'],['Sugar and water','','evaporating','#cfe8ff','Sugar dissolves, so evaporate the water.']],
+ex:{filtering:['Filtering catches the solid bits and lets the liquid through.','An insoluble solid is trapped by the filter paper while the liquid passes through.'],evaporating:['Heat the water away and the dissolved solid is left behind.','A dissolved solid is recovered by evaporating the solvent.'],magnet:['A magnet pulls out iron, because iron is magnetic.','Iron is magnetic, so a magnet separates it from non-magnetic substances.']},
+q:[['Which method separates sand from water?','Which method separates an insoluble solid from a liquid?',['Filtering','Evaporating','Using a magnet'],['Filtration','Evaporation','Chromatography'],'Insoluble solids are caught by filter paper while the liquid passes through.'],['How do we get salt back from salty water?','Why can iron filings be separated from sand?',['Evaporate the water','Filter it','Use a magnet'],['Iron is magnetic and sand is not','Iron is heavier','Iron dissolves'],'Salt is recovered by evaporation; magnets pick up magnetic iron.'],['What does a filter do?','What does filter paper do in filtration?',['Lets liquid through but catches solid bits','Makes things dissolve','Heats the mixture'],['Traps insoluble solid while the liquid passes through','Dissolves the solid','Evaporates the liquid'],'Filter paper has tiny holes: the liquid passes through and the solid bits are caught.']]});
+CF.bio.tasks.push({ask:s=>['Does '+s[0]+' have sugar in it?','Predict the Benedict’s result for '+s[0]+'.'],name:'🍯 Sugar Detective',title:'Bio Mission 2: Which foods contain sugar?',badge:'Sugar Detective',cats:[['sugar present','🍯 Sugar present'],['no sugar','🚫 No sugar']],act:['Now add Benedict’s solution and warm it gently!','🔥 Add Benedict’s'],base:0x6fb3e8,det:()=>'',react:s=>dg(s,0x2e86de),
+sub:[['Fruit juice','','sugar present','#e8631a','Fruit juice contains natural sugars such as glucose.'],['Honey','','sugar present','#e8631a','Honey is rich in glucose and fructose.'],['Water','','no sugar','#2e86de','Pure water has no sugar.'],['Egg white','','no sugar','#2e86de','Egg white is mostly protein.'],['Olive oil','','no sugar','#2e86de','Oil is a fat, not a sugar.']],
+ex:{'sugar present':['Benedict’s turns from blue to orange when sugar is present.','Reducing sugars react with Benedict’s solution on heating, forming an orange/brick-red precipitate.'],'no sugar':['It stays blue, so there is no sugar.','With no reducing sugar the solution stays blue: a negative result.']},
+q:[['What colour shows sugar with Benedict’s solution?','What colour is a negative Benedict’s test?',['Orange','Blue','Black'],['Blue','Brick-red','Purple'],'Sugar turns Benedict’s orange/red; with no sugar it stays blue.'],['Which food had sugar?','Why is the mixture warmed gently?',['Honey','Water','Olive oil'],['The reaction needs warmth to happen','To kill bacteria','To dissolve oil'],'Honey is sugary, and the test needs gentle heating.'],['Why do we eat sugary foods?','Glucose is used in respiration to…',['For quick energy','To build bones','To get taller'],['Release energy','Make proteins only','Store oxygen'],'Glucose is broken down in respiration to release energy.']]});
+CF.phy.tasks.push({bulb:0,ask:s=>['Will '+s[0]+' float or sink in water?','Predict: is '+s[0]+' more or less dense than water?'],name:'🛟 Float or Sink?',title:'Physics Mission 2: Float or Sink?',badge:'Density Detective',cats:[['floats','🛟 Floats'],['sinks','⚓ Sinks']],act:['Now gently place it in the water!','🫳 Drop it in'],base:0x9fd3ff,det:()=>'',react(s){dg(s,parseInt(s[3].slice(1),16));drop.tgt=0x9fd3ff;drop.fl=s[2]=='floats'?'float':'sink';drop.nob=1;drop.scale.setScalar(3)},
+sub:[['Cork','','floats','#d9a066','Cork is less dense than water.'],['Wooden block','','floats','#8b5a2b','Most wood is less dense than water.'],['Candle wax','','floats','#fff3b0','Wax is slightly less dense than water.'],['Stone','','sinks','#7a7a7a','Stone is denser than water.'],['Coin','','sinks','#c0c0c0','Metal is much denser than water.']],
+ex:{floats:['It’s lighter for its size than water, so it floats!','Its density is lower than water’s (under 1 g/cm³), so the upthrust balances its weight and it floats.'],sinks:['It’s heavier for its size than water, so it sinks.','Its density is greater than water’s, so its weight is bigger than the upthrust and it sinks.']},
+q:[['Which of these floats?','What does a floating object tell us about its density?',['Cork','Stone','Coin'],['It is less dense than water','It is denser than water','It has no mass'],'Objects that are less dense than water float.'],['Why does a coin sink?','What force pushes an object up in water?',['It is heavier for its size than water','It is shiny','It is flat'],['Upthrust','Friction','Magnetism'],'Coins are denser than water so they sink; water pushes up with upthrust.'],['What do we call how heavy something is for its size?','Density equals…',['Density','Colour','Taste'],['Mass ÷ volume','Volume ÷ mass','Mass × volume'],'Density is mass divided by volume.']]});
+function rst(f){drop.visible=false;drop.on=false;if(!f)setLab('');const b=CF[cw]?CF[cw].base:0xcfe8ff;liq.col.set(b);liq.ct.set(b);liq.ft=f?.7:0;if(!f)liq.fill=0;bulbM.material.emissive.set(0);bulbM.material.color.set(0x444444)}
+const OFF={hub:[0,300],chemA:[-18,-20],chemB:[18,-20],chemC:[-18,-52],chemD:[18,-52],bioA:[482,-20],bioB:[518,-20],phyA:[982,-20],phyB:[1018,-20]},LAND={chem:[0,6],bio:[500,6],phy:[1000,6]},ZS={chemA:['chem',0],chemB:['chem',1],chemC:['chem',2],chemD:['chem',3],bioA:['bio',0],bioB:['bio',1],phyA:['phy',0],phyB:['phy',1]},LB={chemA:'⚗️ Acid Lab',chemB:'🫧 Fizz Lab',chemC:'🧂 Solubility Lab',chemD:'🧲 Mixtures Lab',bioA:'🥔 Starch Lab',bioB:'🍯 Sugar Lab',phyA:'💡 Circuit Lab',phyB:'🛟 Density Lab'},OPEN={chem:1,bio:0,phy:0};let goal='hub',nav0='',zm=1,pd=0;
+const Z=d=>{zm=Math.max(.45,Math.min(3.5,zm*d))};addEventListener('wheel',e=>Z(e.deltaY>0?1.1:.9),{passive:true});$('zin').onclick=()=>Z(.8);$('zout').onclick=()=>Z(1.25);
+addEventListener('touchmove',e=>{if(e.touches.length==2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pd)Z(pd/d);pd=d}},{passive:true});addEventListener('touchend',()=>pd=0);
+GR.chemA=chemG;GR.bioA=GR.bio;GR.phyA=GR.phy;
+const mk=(z,c1,c2,wc,cols)=>{const g=GR[z]=room(c1,c2,wc);bench(g);cols.forEach((c,i)=>cyl(.25,.2,.5,c,-3+i*1.5,1.35,-4.9,g,{transparent:true,opacity:.85}));[[-9,4],[9,4]].forEach(a=>tree(g,...a));return g};
+mk('chemB','#ffd6e8','#c9f0ff',0x6c5ce7,[0xf3efe0,0xffe066,0xff5d8f,0x4cc9f0,0xb5e48c]);
+mk('chemC','#ffd6e8','#c9f0ff',0x6c5ce7,[0xffffff,0xf5f5f5,0xd9b36b,0xf0f0f0,0x5a3a22]);mk('chemD','#ffd6e8','#c9f0ff',0x6c5ce7,[0xb08d57,0xcfe8ff,0x7b5a3a,0x888888,0xf5f5f5]);
+mk('bioB','#c8f7c5','#b5ecb0',0x2a9d8f,[0xe8631a,0xffc233,0x9fd3ff,0xfff3d6,0xb5a642]);
+mk('phyB','#2b2d5e','#35387a',0xe76f51,[0xd9a066,0x8b5a2b,0xfff3b0,0x7a7a7a,0xc0c0c0]);
+for(const z in ZS){const g=GR[z];g.position.set(OFF[z][0],0,OFF[z][1]);sign(g,LB[z],0,8,-8.7,8,{chem:'#e63946',bio:'#2a9d8f',phy:'#e76f51'}[ZS[z][0]])}
+const gk=document.createElement('canvas');gk.width=gk.height=2;{const x=gk.getContext('2d');x.fillStyle='#5fa84d';x.fillRect(0,0,2,2);x.fillStyle='#55a046';x.fillRect(0,0,1,1);x.fillRect(1,1,1,1)}
+const gt=new THREE.CanvasTexture(gk);gt.magFilter=THREE.NearestFilter;gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(100,100);const gm=new THREE.MeshStandardMaterial({map:gt});
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+[[0,'⚗️ Chemistry World','#e63946'],[500,'🧬 Biology World','#2a9d8f'],[1000,'⚡ Physics World','#e76f51']].forEach(([cx,t,c])=>{const g2=new THREE.Mesh(new THREE.PlaneGeometry(200,200),gm);g2.rotation.x=-Math.PI/2;g2.position.set(cx,-.03,0);g2.receiveShadow=true;S.add(g2);
+box(64,.06,2.6,0xc9a66b,cx,.01,-10);box(2.6,.06,16,0xc9a66b,cx,.01,-2);box(14,.05,10,0x3a86ff,cx-55,.02,30);if(cx==0){box(2.6,.06,34,0xc9a66b,0,.01,-27);box(64,.06,2.6,0xc9a66b,0,.01,-41)}box(.3,3,.3,0x8b5a2b,cx,1.5,2);sign(S,t,cx,3.6,2.2,6,c);
+for(let i=0;i<70;i++){const x=cx+(rnd()-.5)*180,z=(rnd()-.5)*180;if((Math.abs(x-cx)<38&&z>-64&&z<12)||(Math.abs(x-cx+55)<9&&Math.abs(z-30)<7))continue;tree(S,x,z)}});
+GR.hub=room('#5fa84d','#4f9a3f',0x9aa0a6);GR.hub.position.set(0,0,300);sign(GR.hub,'🔬 SciQuest Academy',0,6.5,-8.7,6,'#6c5ce7');
+[[-7,0xe63946,'⚗️ Chemistry','chem'],[0,0x2dc653,'🔒 Biology','bio'],[7,0x3a86ff,'🔒 Physics','phy']].forEach(([x,c,t,w])=>{box(3.6,4.8,.5,0x333344,x,2.4,-8.6,GR.hub);box(2.8,4,.3,c,x,2,-8.3,GR.hub);box(.3,.3,.3,0xffd60a,x+.9,2,-8.1,GR.hub);sign(GR.hub,t,x,5.3,-8.3,3.6,'#333344');I.push({w:'hub',x,z:-6.6,r:2.6,label:OPEN[w]?'Enter the '+t+' Lab':t+' (coming soon)',fn:()=>OPEN[w]?tp(w):toast('🔒 Coming soon in the next update!')})});
+[[-9,2],[9,2],[-9,6],[9,6]].forEach(a=>tree(GR.hub,...a));
+function blk(x,z){for(const w in OFF){if(w=='hub')continue;const lx=x-OFF[w][0],lz=z-OFF[w][1];if(Math.abs(lx)<13&&lz>-9.6&&lz<9.2){if(Math.abs(Math.abs(lx)-12)<.6&&lz<9)return 1;if(lz<-8.3)return 1;if(Math.abs(lx)<4.1&&lz<-2.3&&lz>-5.7)return 1;if(w=='chemA'&&Math.hypot(lx-6,lz-3)<1)return 1}}return 0}
+let acc=0,cz='hub',jy=0,vy=0,lk2=-1;
+function vp(){bulbM.visible=cw=='phy'&&!!CF.phy.bulb;bk.visible=!(cw=='phy'&&CF.phy.bulb)}
+function jmp(){if(go&&!isOpen()&&!busy&&jy==0)vy=8.5}$('jb').onpointerdown=jmp;
+function zone(z){WS[cz]={done,tried,streak,stage};cz=z;const sj=ZS[z];cw=sj?sj[0]:'hub';({done,tried,streak,stage}=WS[z]||{done:{},tried:{},streak:0,stage:z=='chemA'?0:2});if(sj){Object.assign(CF[cw],CF[cw].tasks[sj[1]]);SUB=CF[cw].sub;EX=CF[cw].ex;Q=CF[cw].q;GR[z].add(bk);GR[z].add(drop);GR[z].add(lab)}vp();rst(0);hud();if((cw=='bio'||cw=='phy')&&!VS[cw]){VS[cw]=1;P('<h2>'+CF[cw].title+'</h2><p>'+T(CF[cw].intro[0],CF[cw].intro[1])+'</p>',[['Let’s go!',closeP]])}}
+function tp(w){closeP();goal=(OFF[w]&&w!='hub')?w:'hub';busy=true;$('fade').style.opacity=1;setTimeout(()=>{const o=OFF[w],lx=o?o[0]:LAND[w][0],lz=o?o[1]+(w=='hub'?2:19):LAND[w][1];pl.position.set(lx,0,lz);C.position.set(lx,8.5*zm,lz+10*zm);$('fade').style.opacity=0;busy=false},400)}
+const goHub=()=>{closeP();const p=pl.position,wd=p.z>150?'hub':p.x<250?'chem':p.x<750?'bio':'phy';
+ if(wd=='hub')return P('<h2>🧭 Travel</h2><p>Walk into a door to choose a subject.</p>',[['Close',closeP]]);
+ P('<h2>🧭 Travel</h2><p>Where to?</p>',Object.keys(ZS).filter(z=>ZS[z][0]==wd).map(z=>[LB[z],()=>tp(z)]).concat([['🏠 Academy doors',()=>tp('hub')],['Close',closeP]]))};
+$('exit').onclick=()=>{if(go&&!busy)goHub()};
+
+/* ---------- input & loop ---------- */
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(k=='e')act();if(k==' ')jmp();if(k=='='||k=='+')Z(.85);if(k=='-')Z(1.18)});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+document.querySelectorAll('#dp button').forEach(b=>{const k=b.dataset.k;b.onpointerdown=()=>keys[k]=1;['pointerup','pointerleave','pointercancel'].forEach(ev=>b['on'+ev]=()=>keys[k]=0)});
+let near=null;function act(){if(!go||isOpen()||busy||!near)return;near.fn()}$('pr').onclick=act;
+const clk=new THREE.Clock();let tt=0,bub=0;const bubs=[];
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05);tt+=dt;
+ let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ const mv=go&&!isOpen()&&!busy&&(dx||dz);
+ const p=pl.position;
+ if(mv){const l=Math.hypot(dx,dz);dx/=l;dz/=l;const sp=(keys.shift?10:6)*dt;if(!blk(p.x+dx*sp,p.z))p.x+=dx*sp;if(!blk(p.x,p.z+dz*sp))p.z+=dz*sp;const a=Math.atan2(dx,dz);pl.rotation.y+=Math.atan2(Math.sin(a-pl.rotation.y),Math.cos(a-pl.rotation.y))*Math.min(1,dt*12)}
+ if(p.z>150){p.x=Math.max(-11,Math.min(11,p.x));p.z=Math.max(292,Math.min(308,p.z))}else{const wc=Math.round(p.x/500)*500;p.x=Math.max(wc-95,Math.min(wc+95,p.x));p.z=Math.max(-95,Math.min(95,p.z))}
+ {let zz='hub';for(const w in OFF){if(w=='hub')continue;const lx=p.x-OFF[w][0],lz=p.z-OFF[w][1];if(Math.abs(lx)<11.5&&lz>-8.5&&lz<9)zz=w}if(zz!=cz)zone(zz)}
+ if(cw=='hub'&&go&&!busy&&!isOpen()&&p.z>150&&p.z<293.2){const dr=[[-7,'chem'],[0,'bio'],[7,'phy']].find(a=>Math.abs(p.x-a[0])<1.5);if(dr){if(OPEN[dr[1]])tp(dr[1]);else{toast('🔒 Coming soon in the next update!');p.z=294.6}}}
+ const sw=mv?Math.sin(tt*12)*.7:0;pl.L.rotation.x=sw;pl.R.rotation.x=-sw;pl.AL.rotation.x=-sw;pl.AR.rotation.x=sw;vy-=22*dt;jy=Math.max(0,jy+vy*dt);if(jy==0&&vy<0)vy=0;pl.position.y=jy+(mv&&jy==0?Math.abs(Math.sin(tt*12))*.08:0);
+ npc.AR.rotation.z=-2.4+Math.sin(tt*5)*.3;npc.position.y=Math.sin(tt*2)*.03;
+ ex.visible=!acc;ex.position.y=3.6+Math.sin(tt*3)*.2;ex.rotation.y=tt*2;mol.rotation.y=tt*.8;mol.rotation.x=tt*.4;
+ I.forEach(o=>{if(o.mesh&&!o.dead){o.mesh.rotation.y=tt*1.5;o.mesh.position.y=2.9+Math.sin(tt*3+o.z)*.1}});
+ // liquid, drop, bubbles
+ liq.fill+=(liq.ft-liq.fill)*dt*3;liq.col.lerp(liq.ct,dt*2.5);liq.scale.y=Math.max(.001,liq.fill);liq.visible=liq.fill>.02;liq.material.color.copy(liq.col);
+ if(drop.on){drop.position.y-=dt*3;const sc=.1*drop.scale.x,tg=drop.fl=='sink'?1.1+sc:1.1+liq.fill*.8;if(drop.position.y<=tg){drop.on=false;if(!drop.fl)drop.visible=false;liq.ct.set(drop.tgt);bub=drop.nob?0:2;beep(880,.1)}}
+ if(bub>0){bub-=dt;if(Math.random()<.5){const m=ball(.06+Math.random()*.06,0xffffff,(Math.random()-.5)*.6,1.2,-3.9+(Math.random()-.5)*.6,bk.parent,{transparent:true,opacity:.7});bubs.push(m)}}
+ for(let i=bubs.length-1;i>=0;i--){bubs[i].position.y+=dt*1.2;if(bubs[i].position.y>2.4){bubs[i].parent.remove(bubs[i]);bubs.splice(i,1)}}
+ // camera
+ C.position.lerp(new THREE.Vector3(p.x,8.5*zm,p.z+10*zm),Math.min(1,dt*4));lk2+=((isOpen()&&cz!='hub'?4:-1)-lk2)*Math.min(1,dt*4);C.lookAt(p.x,1,p.z+lk2);sun.position.set(p.x+8,14,p.z+8);sun.target.position.set(p.x,0,p.z);
+ {const g=OFF[goal]||[0,0],zs=ZS[goal],tx=g[0],tz=g[1]+3,d=Math.hypot(tx-p.x,tz-p.z),a=Math.atan2(tx-p.x,p.z-tz),ar=['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'][(Math.round(a/(Math.PI/4))+8)%8];const ns=go&&zs?(d<12?'📍 You’re at the '+LB[goal]:'📍 '+LB[goal]+' '+ar+' '+Math.round(d)+' m'):'';if(ns!==nav0){nav0=ns;$('nav').textContent=ns}}
+ // prompt
+ near=null;let best=99;if(go&&!isOpen()&&!busy)I.forEach(o=>{if(o.dead||o.w!=cz)return;const d=Math.hypot(o.x+OFF[o.w][0]-p.x,o.z+OFF[o.w][1]-p.z);if(d<o.r&&d<best){best=d;near=o}});
+ const pr=$('pr');pr.style.display=near?'block':'none';if(near)pr.textContent='⚡ E / tap: '+near.label;
+ R.render(S,C)}
+loop();
+/* ---------- start ---------- */
+$('ap').onclick=()=>{age='primary';$('ap').classList.add('on');$('as').classList.remove('on')};
+$('as').onclick=()=>{age='secondary';$('as').classList.add('on');$('ap').classList.remove('on')};
+const SK='sciquest-mvp-1',esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DB=null,UID=null,TEACH=false,sv=null,svT=0;
+function save(){if(!go)return;WS[cz]={done,tried,streak,stage};try{localStorage.setItem(SK,JSON.stringify({nm,age,score,bd,inv,acc,WS}))}catch(e){}clearTimeout(svT);svT=setTimeout(sync,3000)}
+function sync(){if(!DB||!UID)return;const solved={};let n=0;for(const z in WS){const c=Object.keys((WS[z]||{}).done||{}).length;if(c&&z!='hub'){solved[z]=c;n+=c}}try{DB.doc('progress/'+UID).set({name:nm,age,score,badges:bd,solved,total:n,updated:Date.now()}).catch(()=>{})}catch(e){}}
+try{sv=JSON.parse(localStorage.getItem(SK))}catch(e){}
+if(sv&&sv.nm){$('cont').style.display='block';$('cont').textContent='▶ Continue as '+String(sv.nm).replace(/[<>&"']/g,'').slice(0,12)+' ('+(sv.score|0)+' pts)'}
+function begin(){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}$('start').style.display='none';go=true;pl.position.set(0,0,304);C.position.set(0,8.5*zm,304+10*zm);hud();good();toast('Walk into the Chemistry door! Scroll or pinch to zoom.')}
+$('go').onclick=()=>{nm=($('nm').value.replace(/[<>&"']/g,'').trim().slice(0,12))||'Explorer';begin()};
+$('cont').onclick=()=>{nm=String(sv.nm).replace(/[<>&"']/g,'').slice(0,12);age=sv.age=='secondary'?'secondary':'primary';score=sv.score|0;bd=sv.bd||[];inv=sv.inv||[];acc=sv.acc?1:0;Object.assign(WS,sv.WS||{});I.forEach(o=>{if(o.mesh){const d=IT.find(d=>'Pick up '+d[0]==o.label);if(d&&inv.includes(d[1])){o.dead=1;o.mesh.visible=false}}});if(inv.includes('🥽'))pg.visible=true;begin()};
+async function teacher(){if(!DB)return toast('Teacher view needs a signed-in session');P('<h2>👩‍🏫 Class progress</h2><p>Loading…</p>',[['Close',closeP]]);
+ try{const sn=await DB.collection('progress').get(),r=sn.docs.map(d=>d.data()).sort((a,b)=>(b.score||0)-(a.score||0));
+ P('<h2>👩‍🏫 Class progress</h2>'+(r.length?'<div style="overflow-x:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tr style="text-align:left;color:#ffb703"><th>Student</th><th>Level</th><th>Pts</th><th>Solved</th><th>Badges</th></tr>'+r.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.age)+'</td><td>'+esc(x.score||0)+'</td><td>'+esc(x.total||0)+'</td><td>'+esc((x.badges||[]).length)+'</td></tr>').join('')+'</table></div><p style="font-size:12px">“Solved” = samples correctly identified across all labs.</p>':'<p>No students yet. Share the link and ask students to sign in and play.</p>'),[['Refresh',teacher],['Close',closeP]])}
+ catch(e){P('<h2>👩‍🏫 Class progress</h2><p>Couldn’t load progress ('+esc(e&&e.code||'error')+').</p>',[['Close',closeP]])}}
+$('tch').onclick=teacher;
+(async()=>{try{if(typeof claude=='undefined')return;const u=await claude.use('user');if(u){UID=await u.id();TEACH=await u.canEdit()}DB=await claude.use('db');$('tch').style.display=TEACH&&DB?'block':'none'}catch(e){}})();
+hud();
+</script></body></html>
